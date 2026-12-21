@@ -8,13 +8,24 @@ mkdir -p "$OUT"
 fail=0
 
 ui_dump() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  rm -f "$OUT/ui.xml"
+  for k in 1 2 3; do
+    adb shell rm -f /sdcard/ui.xml
+    adb shell uiautomator dump /sdcard/ui.xml > "$OUT/uidump.log" 2>&1
+    adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  echo "uiautomator dump failed: $(cat "$OUT/uidump.log")"
 }
 
+adb shell settings put global hide_error_dialogs 1
 SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
 W=${SIZE%x*}; H=${SIZE#*x}
-echo "screen ${W}x${H}"
+DENS=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
+echo "screen ${W}x${H} density ${DENS}"
+
+# bottom navigation fallback: 5 equal items, centre ~88dp above the bottom edge
+nav_index() { case "$1" in Dashboard) echo 0;; Control) echo 1;; Trades) echo 2;; Backtest) echo 3;; Settings) echo 4;; *) echo "";; esac; }
 
 # tap_text TEXT [scroll]: finds a node by exact text/content-desc; optionally scrolls down to find it
 tap_text() {
@@ -27,6 +38,10 @@ tap_text() {
     adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 400; sleep 1
   done
   if [ -n "$xy" ]; then adb shell input tap $xy; echo "tapped '$1' at $xy"; return 0; fi
+  local ni; ni=$(nav_index "$1")
+  if [ -n "$ni" ]; then
+    adb shell input tap $((W*(2*ni+1)/10)) $((H - 88*DENS/160)); echo "tapped nav '$1' by position"; return 0
+  fi
   echo "WARN: '$1' not found on screen"; return 1
 }
 

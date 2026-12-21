@@ -1027,7 +1027,7 @@ object BotRuntime : MarketData.Listener {
         val positions = st.positions
         val invested = positions.sumOf { it.qty * priceOf(it.instId, it.entryPrice) }
         val unreal = positions.sumOf { it.unrealizedPnl(priceOf(it.instId, it.entryPrice)) }
-        db.snapshots().insert(SnapshotEntity(0, System.currentTimeMillis(), activeMode.name, wallet.equity, wallet.available, invested, unreal, st.realizedToday, st.feesToday))
+        db.snapshots().insert(SnapshotEntity(0, System.currentTimeMillis(), activeMode.name, wallet.equity, wallet.availableQuote, invested, unreal, st.realizedToday, st.feesToday))
     }
 
     private suspend fun prune() {
@@ -1096,7 +1096,7 @@ object BotRuntime : MarketData.Listener {
             reviewRequired = st.reviewRequired,
             account = AccountView(
                 equity = wallet.equity,
-                available = wallet.available,
+                available = wallet.availableQuote,
                 invested = invested,
                 unrealized = unreal,
                 realized = modeTrades.sumOf { it.netPnl },

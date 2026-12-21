@@ -114,7 +114,7 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
                         selected = tab == i,
                         onClick = { tab = i },
                         icon = { Icon(t.icon, contentDescription = t.label) },
-                        label = { Text(t.label, fontSize = 11.sp) },
+                        label = { Text(t.label, fontSize = 10.sp, maxLines = 1, softWrap = false) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Palette.Black,
                             selectedTextColor = Palette.Gold,

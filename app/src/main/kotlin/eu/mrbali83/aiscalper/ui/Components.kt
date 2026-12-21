@@ -69,7 +69,7 @@ fun GoldCard(
 fun StatCell(label: String, value: String, modifier: Modifier = Modifier, color: Color = Palette.Text) {
     Column(modifier.padding(vertical = 2.dp)) {
         Text(label, color = Palette.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -134,7 +134,7 @@ fun SegmentButton(text: String, selected: Boolean, modifier: Modifier = Modifier
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (selected) Palette.Black else Palette.Text, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center)
+        Text(text, color = if (selected) Palette.Black else Palette.Text, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
     }
 }
 

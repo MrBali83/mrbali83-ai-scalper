@@ -84,7 +84,7 @@ fun ControlScreen(s: UiState, vm: MainViewModel) {
         GoldCard("Strategy") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StrategyMode.entries.forEach { m ->
-                    SegmentButton(m.label.uppercase(), s.strategy == m, Modifier.weight(1f)) { vm.setStrategy(m) }
+                    SegmentButton(m.label, s.strategy == m, Modifier.weight(1f)) { vm.setStrategy(m) }
                 }
             }
             val cfg = StrategyConfig.preset(s.strategy, s.settings.risk)

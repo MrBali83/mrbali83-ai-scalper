@@ -90,13 +90,15 @@ private fun MarketCard(s: UiState, vm: MainViewModel) {
         StatGrid(
             listOf(
                 Triple("24h volume", Fmt.compact(m.volQuote24h) + " USDT", Palette.Text),
-                Triple("Spread", Fmt.num(m.spreadPct, 3) + "%", if (m.spreadPct > s.settings.risk.maxSpreadPct) Palette.Red else Palette.Text),
+                Triple("Spread", Fmt.num(m.spreadPct, 4) + "%", if (m.spreadPct > s.settings.risk.maxSpreadPct) Palette.Red else Palette.Text),
                 Triple("Market trend", a?.regime?.label ?: "—", regimeColor(a?.regime)),
                 Triple("RSI 14", ind?.rsi?.let { Fmt.num(it, 1) } ?: "—", Palette.Text),
                 Triple("MACD / signal", ind?.let { "${Fmt.num(it.macd, 3)} / ${Fmt.num(it.macdSignal, 3)}" } ?: "—", if ((ind?.macdHist ?: 0.0) >= 0) Palette.Green else Palette.Red),
                 Triple("ADX", ind?.adx?.let { Fmt.num(it, 1) } ?: "—", Palette.Text),
-                Triple("EMA 9 / 21", ind?.let { "${Fmt.price(it.ema9)} / ${Fmt.price(it.ema21)}" } ?: "—", Palette.Text),
-                Triple("EMA 50 / 200", ind?.let { "${Fmt.price(it.ema50)} / ${Fmt.price(it.ema200)}" } ?: "—", Palette.Text),
+                Triple("EMA 9", ind?.let { Fmt.price(it.ema9) } ?: "—", Palette.Gold),
+                Triple("EMA 21", ind?.let { Fmt.price(it.ema21) } ?: "—", Palette.Blue),
+                Triple("EMA 50", ind?.let { Fmt.price(it.ema50) } ?: "—", Palette.Text),
+                Triple("EMA 200", ind?.let { Fmt.price(it.ema200) } ?: "—", Palette.Text),
                 Triple("VWAP", ind?.vwap?.let { Fmt.price(it) } ?: "—", Palette.Text),
                 Triple("ATR", ind?.let { "${Fmt.price(it.atr)} (${Fmt.num(it.atrPct, 2)}%)" } ?: "—", Palette.Text),
             ),

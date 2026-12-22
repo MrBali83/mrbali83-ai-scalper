@@ -82,6 +82,14 @@ shot 10_emergency_stop; alive emergency
 dump_events
 adb logcat -d > "$OUT/logcat.txt"
 adb logcat -d -b crash > "$OUT/crash.txt" 2>/dev/null
+# the published release APK must also install and start cleanly
+if [ -n "$2" ] && [ -f "$2" ]; then
+  adb install -r -g "$2" || { echo "RELEASE APK INSTALL FAILED"; fail=1; }
+  adb shell am start -W -n "eu.mrbali83.aiscalper/eu.mrbali83.aiscalper.ui.MainActivity"
+  sleep 20; shot 11_release_launch
+  adb shell pidof eu.mrbali83.aiscalper >/dev/null && echo "release APK running OK" || { echo "RELEASE APP NOT RUNNING"; fail=1; }
+  adb logcat -d > "$OUT/logcat.txt"
+fi
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
   echo "CRASH DETECTED"; grep -A 40 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -80; fail=1
 fi

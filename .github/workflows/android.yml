@@ -35,23 +35,36 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
-      - name: Prepare release signing (only if repository secrets exist)
+      - name: Prepare release signing
+        # Permanent key from repository secrets if present (seamless updates). Otherwise a fresh
+        # random key is generated for this build and thrown away, so nobody - not even a copy of
+        # this public repo - can ever sign a fake update of the app.
         env:
           KS_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
+          KS="$RUNNER_TEMP/release.jks"
           if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "Release will be signed"
+            echo "$KS_B64" | base64 -d > "$KS"
+            PASS="$KS_PASS"; ALIAS="$KS_ALIAS"; KEYPASS="$KS_KEYPASS"
+            echo "SIGNING_MODE=permanent" >> "$GITHUB_ENV"
           else
-            echo "No signing secrets – release APK/AAB will be unsigned"
+            PASS=$(openssl rand -hex 24); ALIAS=store; KEYPASS="$PASS"
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -noprompt -keystore "$KS" -storepass "$PASS" -keypass "$KEYPASS" -alias "$ALIAS" \
+              -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=MRBALI83 AI SCALPER, O=MrBali83, C=AT"
+            echo "SIGNING_MODE=per-build" >> "$GITHUB_ENV"
           fi
+          {
+            echo "SIGNING_KEYSTORE_PATH=$KS"
+            echo "SIGNING_STORE_PASSWORD=$PASS"
+            echo "SIGNING_KEY_ALIAS=$ALIAS"
+            echo "SIGNING_KEY_PASSWORD=$KEYPASS"
+          } >> "$GITHUB_ENV"
 
       - name: Build release APK + AAB
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
 
       - name: Collect outputs
@@ -89,8 +102,10 @@ jobs:
           {
             echo "MRBALI83 AI SCALPER build ${{ github.run_number }} (commit ${GITHUB_SHA::7})"
             echo ""
-            echo "- MRBALI83_AI_SCALPER-debug.apk – install this on your phone/tablet"
-            echo "- MRBALI83_AI_SCALPER.aab – Google Play bundle (needs your signing key)"
+            echo "- MRBALI83_AI_SCALPER.apk – release build (signing: $SIGNING_MODE key)"
+            echo "- MRBALI83_AI_SCALPER-debug.apk – debug build for testing"
+            echo "- MRBALI83_AI_SCALPER.aab – Google Play bundle"
+            if [ "$SIGNING_MODE" = "per-build" ]; then echo "- Per-build key: uninstall the previous version before installing this one."; fi
             echo "- Unit tests: $TESTS run, $FAILS failed"
             echo ""
             echo "Start in Paper mode, then OKX Demo. No profit is guaranteed."
@@ -126,7 +141,7 @@ jobs:
           ram-size: 3072M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash ci/smoke-test.sh dist/MRBALI83_AI_SCALPER-debug.apk
+          script: bash ci/smoke-test.sh dist/MRBALI83_AI_SCALPER-debug.apk dist/MRBALI83_AI_SCALPER.apk
 
       - uses: actions/upload-artifact@v4
         if: always()
